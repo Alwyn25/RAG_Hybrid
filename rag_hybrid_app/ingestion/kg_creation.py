@@ -2,7 +2,7 @@ import json
 import os
 from openai import OpenAI # Will use the same mock as in vector_generation for now
 from neo4j import GraphDatabase, basic_auth
-from ..ingestion.vector_generation import MockOpenAIClient # Reuse the mock client
+from .vector_generation import MockOpenAIClient # Reuse the mock client
 
 # Neo4j connection details (placeholders - user should configure these)
 NEO4J_URI = os.environ.get("NEO4J_URI", "bolt://localhost:7687")
@@ -50,12 +50,12 @@ class Neo4jKGStore:
         )
         result = tx.run(query, source_entity_name=source_entity_name, target_entity_name=target_entity_name)
         return result.single()[0] if result.single() else None
-        
+
     def store_triplets(self, triplets):
         if not self._driver:
             print("Neo4j driver not available. Skipping storage.")
             return 0, 0 # entities_added, relationships_added
-            
+
         entities_added = 0
         relationships_added = 0
         with self._driver.session() as session:
@@ -79,7 +79,7 @@ class Neo4jKGStore:
                         entities_added +=1 # Count potential merge/create
                         self.add_entity(tx, target_name, target_type)
                         entities_added +=1 # Count potential merge/create
-                        
+
                         rel = self.add_relationship(tx, source_name, target_name, relationship)
                         if rel:
                             relationships_added += 1
@@ -131,7 +131,7 @@ def extract_entities_relationships_llm(text_content: str, doc_id: str):
     Text to process:
     {text_content}
     '''
-    
+
     # Mocked LLM response
     mock_triplets = [
         {
@@ -153,11 +153,11 @@ def extract_entities_relationships_llm(text_content: str, doc_id: str):
         # extracted_json_string = response.choices[0].message.content
         # triplets = json.loads(extracted_json_string)
         # tokens_used = response.usage.total_tokens
-        
+
         # Using mock data for this subtask
-        triplets = mock_triplets 
+        triplets = mock_triplets
         tokens_used = mock_tokens_used
-        
+
         return triplets, tokens_used
     except Exception as e:
         print(f"Error extracting KG with LLM for {doc_id}: {e}")
@@ -203,12 +203,12 @@ if __name__ == '__main__':
     sample_text_kg = "Tesla Inc. is an American automotive and clean energy company based in Austin, Texas. Elon Musk is the CEO of Tesla."
 
     print(f"Creating knowledge graph for {sample_doc_id_kg}...")
-    
+
     # This will print Neo4j connection status.
     # If Neo4j is not running, it will show a failure message but proceed with mock LLM.
-    
+
     extracted_triplets, tokens, ent_added, rel_added = create_knowledge_graph_for_document(
-        sample_doc_id_kg, 
+        sample_doc_id_kg,
         sample_text_kg,
         store_in_neo4j=True, # Set to False if you don't have Neo4j running
         save_as_json=True
@@ -230,7 +230,7 @@ if __name__ == '__main__':
     # Test with empty content
     print("\nCreating knowledge graph for empty document...")
     create_knowledge_graph_for_document("docKG_empty", "", store_in_neo4j=False, save_as_json=True)
-    
+
     # Close Neo4j connection when module is done if it was opened (mainly for direct script run)
     if neo4j_store:
         neo4j_store.close()

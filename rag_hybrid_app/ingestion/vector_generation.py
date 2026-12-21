@@ -23,7 +23,7 @@ class MockOpenAIClient:
         class MockEmbeddingData:
             def __init__(self, embedding):
                 self.embedding = embedding
-        
+
         class MockUsage:
             def __init__(self, prompt_tokens, total_tokens):
                 self.prompt_tokens = prompt_tokens
@@ -48,7 +48,7 @@ class MockOpenAIClient:
             self.data = data
             self.model = model
             self.usage = usage
-            
+
     def __init__(self, api_key=None):
         self.embeddings = MockOpenAIClient.MockEmbeddings()
 
@@ -89,7 +89,7 @@ def generate_dense_vectors(doc_id: str, text_content: str, model="text-embedding
         if not text_content.strip():
             print(f"Warning: Empty content for doc_id {doc_id}. Skipping dense vector generation.")
             return None
-            
+
         response = client.embeddings.create(input=[text_content.strip()], model=model)
         embedding = response.data[0].embedding
         document_vectors["dense"][doc_id] = embedding
@@ -117,7 +117,7 @@ if __name__ == '__main__':
     # Ensure OPENAI_API_KEY is set in your environment if not using the mock exclusively
     if not os.environ.get("OPENAI_API_KEY"):
         print("INFO: OPENAI_API_KEY not set, dense vector generation will use mocked client if not set up for real calls.")
-    
+
     dense_vec, tokens_used = generate_dense_vectors(sample_doc_id, sample_text)
     if dense_vec is not None:
         print(f"Dense vector generated (first 5 dims: {dense_vec[:5]}...). Tokens used: {tokens_used}")

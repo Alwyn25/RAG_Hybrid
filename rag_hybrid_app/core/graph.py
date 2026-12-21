@@ -1,8 +1,8 @@
 from langgraph.graph import StateGraph, END
 from typing import TypedDict, List, Optional, Dict, Any
-import json 
-import numpy as np 
-from sklearn.metrics.pairwise import cosine_similarity 
+import json
+import numpy as np
+from sklearn.metrics.pairwise import cosine_similarity
 import tiktoken # Import tiktoken
 
 # --- Mock In-Memory Stores (as before) ---
@@ -13,10 +13,10 @@ document_texts = {}
 document_kgs_json = {}
 
 # Populate with some dummy data for demonstration if running standalone
-if not document_vectors["dense"]: 
+if not document_vectors["dense"]:
     dummy_doc_id = "sample_doc_1.pdf"
     document_texts[dummy_doc_id] = "This is a sample document about LangGraph and agents. LangGraph helps build stateful, multi-actor applications with LLMs."
-    document_vectors["sparse"][dummy_doc_id] = {"langgraph": 0.5, "agents": 0.3, "llms": 0.2} 
+    document_vectors["sparse"][dummy_doc_id] = {"langgraph": 0.5, "agents": 0.3, "llms": 0.2}
     document_vectors["dense"][dummy_doc_id] = np.random.rand(1536).astype(np.float32)
     document_kgs_json[dummy_doc_id] = [
         {"source": {"name": "LangGraph", "type": "Software"}, "relationship": "HELPS_BUILD", "target": {"name": "Multi-actor Applications", "type": "Concept"}},
@@ -32,10 +32,10 @@ if not document_vectors["dense"]:
 # --- State Definition (remains the same) ---
 class HybridRAGState(TypedDict):
     query: str
-    doc_id: Optional[str] 
-    sparse_retrieved_docs: Optional[List[Dict[str, Any]]] 
-    dense_retrieved_docs: Optional[List[Dict[str, Any]]]  
-    kg_retrieved_info: Optional[List[Dict[str, Any]]]     
+    doc_id: Optional[str]
+    sparse_retrieved_docs: Optional[List[Dict[str, Any]]]
+    dense_retrieved_docs: Optional[List[Dict[str, Any]]]
+    kg_retrieved_info: Optional[List[Dict[str, Any]]]
     aggregated_context: Optional[str]
     answer: Optional[str]
     llm_input_tokens: int
@@ -89,7 +89,7 @@ def dense_retriever_node(state: HybridRAGState):
     print("--- (Node) Dense Retriever ---")
     query = state.get('query')
     print(f"Retrieving documents for query '{query}' using dense vectors...")
-    query_vector = np.random.rand(1536).astype(np.float32) 
+    query_vector = np.random.rand(1536).astype(np.float32)
     retrieved_docs = []
     if not document_vectors["dense"]:
         print("No dense vectors available in the mock store.")
@@ -97,7 +97,7 @@ def dense_retriever_node(state: HybridRAGState):
     for doc_id, doc_vector_np in document_vectors["dense"].items():
         if doc_vector_np is None or query_vector is None: continue
         similarity = cosine_similarity(query_vector.reshape(1, -1), doc_vector_np.reshape(1, -1))[0][0]
-        if similarity > 0.1: 
+        if similarity > 0.1:
             retrieved_docs.append({
                 "doc_id": doc_id, "content": document_texts.get(doc_id, ""), "score": float(similarity)
             })
@@ -137,7 +137,7 @@ def aggregator_node(state: HybridRAGState):
     context_parts = [item['content'] for item in sorted_docs[:3]]
     if kg_items:
         kg_context_str = "\n".join([
-            f"KG insight for '{item['triplet']['source']['name']}': It {item['triplet']['relationship']} {item['triplet']['target']['name']} (Doc: {item['doc_id']})" 
+            f"KG insight for '{item['triplet']['source']['name']}': It {item['triplet']['relationship']} {item['triplet']['target']['name']} (Doc: {item['doc_id']})"
             for item in kg_items[:2]
         ])
         context_parts.append(f"Relevant Knowledge Graph Information:\n{kg_context_str}")
@@ -154,17 +154,17 @@ class SimpleMockLLMWithTokenCounting:
     def generate_answer(self, query: str, context: str):
         # Construct the prompt as an LLM would see it
         prompt = f"Based on the following context, please answer the query.\n\nContext:\n{context}\n\nQuery: {query}\n\nAnswer:"
-        
+
         # Simulate LLM generating an answer
         if "no relevant information found" in context.lower() or not context.strip() :
             mock_answer_text = f"I could not find specific information for '{query}' based on the provided documents."
         else:
             mock_answer_text = f"Based on the retrieved context, the answer to '{query}' is that LangGraph is a useful library for building complex agentic applications." # Example answer
-        
+
         # Use tiktoken to count tokens
         input_tokens = count_tokens(prompt)
         output_tokens = count_tokens(mock_answer_text)
-        
+
         return mock_answer_text, input_tokens, output_tokens
 
 mock_llm_for_answer_gen = SimpleMockLLMWithTokenCounting()
@@ -173,15 +173,15 @@ def answer_generator_node(state: HybridRAGState):
     print("--- (Node) Answer Generator ---")
     query = state.get('query')
     context = state.get('aggregated_context', "No context available.")
-    
+
     print(f"Generating answer for query '{query}' using tiktoken for counting...")
-    
+
     # Use the mock LLM which now internally uses tiktoken via count_tokens
     final_answer, input_tokens, output_tokens = mock_llm_for_answer_gen.generate_answer(query, context)
-    
+
     print(f"Generated Answer: {final_answer}")
     print(f"LLM Tokens (tiktoken): Input={input_tokens}, Output={output_tokens}")
-    
+
     return {
         "answer": final_answer,
         "llm_input_tokens": input_tokens,
@@ -211,7 +211,7 @@ def build_graph():
     workflow.add_node("error_handler", error_handler_node)
     workflow.set_entry_point("query_analyzer")
     workflow.add_edge("query_analyzer", "sparse_retriever")
-    workflow.add_edge("sparse_retriever", "dense_retriever") 
+    workflow.add_edge("sparse_retriever", "dense_retriever")
     workflow.add_edge("dense_retriever", "kg_retriever")
     workflow.add_edge("kg_retriever", "aggregator")
     workflow.add_edge("aggregator", "answer_generator")
@@ -225,23 +225,23 @@ if __name__ == '__main__':
     print("\n--- Running Graph with Tiktoken Counting in Answer Generator ---")
     inputs = {
         "query": "Tell me about LangGraph",
-        "doc_id": None, 
+        "doc_id": None,
         "llm_input_tokens": 0, # Will be overridden by answer_generator_node
         "llm_output_tokens": 0, # Will be overridden by answer_generator_node
         "error_message": None
     }
-    
+
     for output_event in graph.stream(inputs):
         for key, value in output_event.items():
             print(f"--- Output from node '{key}' ---")
-            # print(json.dumps(value, indent=2, default=str)) 
-    
+            # print(json.dumps(value, indent=2, default=str))
+
     print("\n--- Graph Execution Complete ---")
     final_state = graph.invoke(inputs)
     print("\n--- Final State (after invoke) ---")
     filtered_final_state = {
-        k: (v[:200] + "..." if isinstance(v, str) and len(v) > 200 else v) 
-        for k, v in final_state.items() 
+        k: (v[:200] + "..." if isinstance(v, str) and len(v) > 200 else v)
+        for k, v in final_state.items()
         if k not in ['sparse_retrieved_docs', 'dense_retrieved_docs', 'kg_retrieved_info']
     }
     print(json.dumps(filtered_final_state, indent=2, default=str))

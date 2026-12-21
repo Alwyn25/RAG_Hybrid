@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid RAG Chat Interface</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <h1>Hybrid RAG Chat</h1>
+
+    <div class="container">
+        <div class="upload-section">
+            <h2>Upload Document</h2>
+            <form id="uploadForm">
+                <input type="file" id="fileUpload" name="file" accept=".pdf,.docx">
+                <button type="button" id="uploadButton">Upload Document</button>
+            </form>
+            <div id="uploadStatus"></div>
+        </div>
+
+        <div class="chat-section">
+            <h2>Chat</h2>
+            <div id="chatHistory">
+                <!-- Chat messages will appear here -->
+            </div>
+            <div class="chat-input">
+                <input type="text" id="chatQueryInput" placeholder="Type your query...">
+                <input type="text" id="docIdInput" placeholder="(Optional) Document ID to query">
+                <button id="sendQueryButton">Send</button>
+            </div>
+            <div class="chat-info">
+                <h3>Last Response Info:</h3>
+                <p><strong>Answer Preview:</strong> <span id="answerPreview">-</span></p>
+                <p><strong>Input Tokens:</strong> <span id="inputTokens">-</span></p>
+                <p><strong>Output Tokens:</strong> <span id="outputTokens">-</span></p>
+                <p><strong>Context Preview:</strong> <span id="contextPreview" style="white-space: pre-wrap;">-</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/scripts.js"></script>
+</body>
+</html>

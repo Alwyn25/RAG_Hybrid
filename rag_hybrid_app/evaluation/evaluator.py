@@ -42,11 +42,11 @@ class MockRagasLangchainLLM(ChatOpenAI):
         # Example: System prompt for faithfulness is often "Is the following statement supported by the text?"
         # User prompt: "Statement: <statement from answer> Text: <context>"
         # Mocked response: "Yes" or "No"
-        
+
         # This mock needs to be more sophisticated to truly mock faithfulness.
         # For now, let's assume it always says "yes" (fully faithful).
         # A more complex mock would parse messages[0].content to simulate logic.
-        
+
         # Simplified mock: assume the response structure Ragas expects.
         # This is a very rough approximation of what faithfulness_llm would do.
         mock_response_content = "YES. The statement is supported by the context."
@@ -54,7 +54,7 @@ class MockRagasLangchainLLM(ChatOpenAI):
             # This is likely a faithfulness check
             if "not supported" in messages[0].content.lower(): # A very naive check for negative example
                  mock_response_content = "NO. The statement is not supported by the context."
-        
+
         generation = ChatGeneration(message=AIMessage(content=mock_response_content))
         return ChatResult(generations=[generation])
 
@@ -78,7 +78,7 @@ mock_llm_for_ragas = MockRagasLangchainLLM(model_name="gpt-3.5-turbo", temperatu
 # Update the faithfulness metric to use the mock LLM
 faithfulness.llm = mock_llm_for_ragas
 # For other LLM-based metrics like answer_relevancy, they also have an 'llm' attribute.
-answer_relevancy.llm = mock_llm_for_ragas 
+answer_relevancy.llm = mock_llm_for_ragas
 # Context_recall and context_precision might also use LLMs depending on configuration.
 # For now, we'll focus on faithfulness and answer_relevancy for LLM mocking.
 
@@ -89,7 +89,7 @@ async def generate_synthetic_ragas_dataset(sample_data_from_graph_output: list):
     - query
     - answer
     - aggregated_context
-    
+
     We need to add 'ground_truth' for some Ragas metrics.
     '''
     questions = []
@@ -102,8 +102,8 @@ async def generate_synthetic_ragas_dataset(sample_data_from_graph_output: list):
         answers.append(item["answer"])
         # Ragas expects contexts to be a list of strings (document snippets)
         # Our aggregated_context is a single string. We'll wrap it in a list.
-        contexts.append([item.get("aggregated_context", "No context provided.")]) 
-        
+        contexts.append([item.get("aggregated_context", "No context provided.")])
+
         # Generating ground truth is hard. For answer_correctness/similarity, it's needed.
         # For now, we'll create a mock ground_truth.
         # In a real scenario, these would be human-verified correct answers.
@@ -117,14 +117,14 @@ async def generate_synthetic_ragas_dataset(sample_data_from_graph_output: list):
                                       # and 'ground_truths' (plural) for others like answer_correctness (list of strings).
                                       # We'll use 'ground_truth' as a single string here.
     }
-    
+
     hf_dataset = Dataset.from_dict(dataset_dict)
     print(f"Generated Ragas dataset with {len(hf_dataset)} samples.")
     return hf_dataset
 
 async def run_ragas_evaluation(dataset: Dataset):
     print("Running Ragas evaluation...")
-    
+
     # Define metrics
     # Answer correctness and similarity require ground_truth and potentially different LLM setup.
     # We will use metrics that can work with our mocked LLM or don't strictly need an LLM if ground_truth is absent.
@@ -134,7 +134,7 @@ async def run_ragas_evaluation(dataset: Dataset):
         context_recall,     # Can use LLM, may also work with sentence embeddings
         context_precision,  # Can use LLM, may also work with sentence embeddings
     ]
-    
+
     # If OPENAI_API_KEY is not set, Ragas might print warnings or errors for LLM-dependent metrics
     # if our mocking isn't fully effective for all its internal calls.
     if not os.getenv("OPENAI_API_KEY"):
@@ -143,7 +143,7 @@ async def run_ragas_evaluation(dataset: Dataset):
     try:
         # Temporarily disable Ragas's internal OpenAI checks if possible, or ensure mocks are used.
         # For this subtask, we assume our Langchain LLM mock is picked up by the metrics.
-        
+
         result = evaluate(
             dataset,
             metrics=metrics_to_run,
@@ -184,7 +184,7 @@ if __name__ == '__main__':
         # If you have a real OpenAI key, set it as an environment variable.
         # If not, the mocked LLM for faithfulness and answer_relevancy should be used.
         # Other metrics might still try to use OpenAI if not configured with a specific LLM.
-        
+
         evaluation_results = await run_ragas_evaluation(dataset)
 
         if evaluation_results:
@@ -193,7 +193,7 @@ if __name__ == '__main__':
             # Example: evaluation_results might look like:
             # {'ragas_score': 0.8, 'faithfulness': 0.9, 'answer_relevancy': 0.85, ...}
             # The exact structure depends on Ragas version and metrics used.
-            
+
             # Convert to pandas DataFrame for easier viewing if you have pandas
             try:
                 df = evaluation_results.to_pandas()
