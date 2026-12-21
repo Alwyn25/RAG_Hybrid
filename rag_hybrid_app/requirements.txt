@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+langchain
+langgraph
+openai
+neo4j
+python-docx
+pypdf
+ragas
+transformers
+torch
+sentence-transformers
+scikit-learn
+tiktoken
